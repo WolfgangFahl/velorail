@@ -46,6 +46,26 @@ class TestLocFinder(Basetest):
             else:
                 self.assertEqual(record[key], expected_value)
 
+    def test_wikidata_geo_without_english_description(self):
+        """
+        test that an item without an English description still yields
+        its coordinates - see https://github.com/WolfgangFahl/velorail/issues/26
+        """
+        if Basetest.inPublicCI():
+            return
+        locfinder = LocFinder()
+        locfinder.debug = self.debug
+        # Eigelsteintorburg, Köln - only a German description
+        qid = "Q153131"
+        wd_item = locfinder.get_wikidata_geo(qid)
+        if self.debug:
+            print(wd_item)
+        self.assertIsNotNone(wd_item)
+        self.assertAlmostEqual(wd_item.lat, 50.9493, places=3)
+        self.assertAlmostEqual(wd_item.lon, 6.9568, places=3)
+        self.assertEqual(wd_item.label, "Eigelsteintorburg")
+        self.assertIn("Köln", wd_item.description)
+
     def test_wikidata_item_maps(self):
         """
         test WikidataGeoItem map link generation

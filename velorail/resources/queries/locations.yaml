@@ -2,6 +2,9 @@
 # https://github.com/WolfgangFahl/velorail
 'WikidataGeo':
   # Get the geographical coordinates of a Wikidata item
+  # only the coordinate is mandatory - label and description fall back
+  # from en to de to the qid / empty string
+  # see https://github.com/WolfgangFahl/velorail/issues/26
   param_list:
     - name: qid
       type: str
@@ -15,11 +18,13 @@
         PREFIX schema: <http://schema.org/>
 
         SELECT ?lat ?lon ?label ?description WHERE {
-          wd:{{qid}} wdt:P625 ?coord ;
-                     rdfs:label ?label ;
-                     schema:description ?description .
-          FILTER(LANG(?label) = "en")
-          FILTER(LANG(?description) = "en")
+          wd:{{qid}} wdt:P625 ?coord .
+          OPTIONAL { wd:{{qid}} rdfs:label ?label_en . FILTER(LANG(?label_en) = "en") }
+          OPTIONAL { wd:{{qid}} rdfs:label ?label_de . FILTER(LANG(?label_de) = "de") }
+          OPTIONAL { wd:{{qid}} schema:description ?desc_en . FILTER(LANG(?desc_en) = "en") }
+          OPTIONAL { wd:{{qid}} schema:description ?desc_de . FILTER(LANG(?desc_de) = "de") }
+          BIND(COALESCE(?label_en, ?label_de, "{{qid}}") as ?label)
+          BIND(COALESCE(?desc_en, ?desc_de, "") as ?description)
 
           BIND(geof:latitude(?coord) as ?lat)
           BIND(geof:longitude(?coord) as ?lon)
